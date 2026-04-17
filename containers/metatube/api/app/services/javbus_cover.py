@@ -13,7 +13,7 @@ from bs4 import BeautifulSoup
 from PIL import Image
 from io import BytesIO
 
-from backend.config import JAVBUS_BASE_URL, JAVBUS_REQUEST_TIMEOUT, JAVBUS_MIN_WIDTH, JAVBUS_MIN_HEIGHT
+from app.config import JAVBUS_BASE_URL, JAVBUS_REQUEST_TIMEOUT, JAVBUS_MIN_WIDTH, JAVBUS_MIN_HEIGHT
 
 logger = logging.getLogger(__name__)
 

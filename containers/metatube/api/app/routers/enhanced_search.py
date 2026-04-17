@@ -9,20 +9,20 @@ from datetime import datetime
 
 from fastapi import APIRouter, Query, HTTPException
 
-from backend.services.metatube_client import search_by_code
-from backend.services.javbus_cover import fetch_javbus_cover
-from backend.services.javdb_cover import fetch_javdb_cover_url
-from backend.services.dmm_cover import (
+from app.services.metatube_client import search_by_code
+from app.services.javbus_cover import fetch_javbus_cover
+from app.services.javdb_cover import fetch_javdb_cover_url
+from app.services.dmm_cover import (
     build_dmm_cover_from_code,
     build_dmm_cover_from_code_async,
     build_dmm_aws_cover_from_code_async,
 )
-from backend.services.search_aggregator import filter_and_aggregate
-from backend.services.cover_storage import cover_storage
-from backend.services.immediate_cover_downloader import immediate_downloader
-from backend.services.metadata_enhancer import enhance_metatube_data
-from backend.services.best_cover_selector import add_best_cover_to_metadata
-from backend.services.actor_mapper import map_actors_in_metadata
+from app.services.search_aggregator import filter_and_aggregate
+from app.services.cover_storage import cover_storage
+from app.services.immediate_cover_downloader import immediate_downloader
+from app.services.metadata_enhancer import enhance_metatube_data
+from app.services.best_cover_selector import add_best_cover_to_metadata
+from app.services.actor_mapper import map_actors_in_metadata
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -170,7 +170,7 @@ async def enhance_with_cover_sources(code: str, base_data: Dict[str, Any]) -> tu
                 enhanced["provider_data"] = {}
             
             if "DMM_AWS" not in enhanced["provider_data"]:
-                from backend.services.dmm_cover import normalize_code_for_aws
+                from app.services.dmm_cover import normalize_code_for_aws
                 aws_cid = normalize_code_for_aws(code)
                 enhanced["provider_data"]["DMM_AWS"] = {
                     "homepage": f"https://www.dmm.co.jp/digital/videoa/-/detail/=/cid={aws_cid}/",
@@ -324,7 +324,7 @@ async def fetch_metatube_data(code: str) -> tuple[List[Dict[str, Any]], Optional
     """
     try:
         import httpx
-        from backend.config import METATUBE_BASE, CONNECT_TIMEOUT, READ_TIMEOUT
+        from app.config import METATUBE_BASE, CONNECT_TIMEOUT, READ_TIMEOUT
         
         timeout = httpx.Timeout(READ_TIMEOUT, connect=CONNECT_TIMEOUT)
         base = METATUBE_BASE.rstrip("/")
@@ -467,7 +467,7 @@ async def get_movie_with_cover(code: str, force_refresh: bool = False):
     if not code:
         raise HTTPException(status_code=400, detail="code parameter is required")
     
-    from backend.services.cache_service import cache_service
+    from app.services.cache_service import cache_service
     
     async def fetch_movie_data():
         logger.debug(f"[Movie API] Fetching data for {code}")

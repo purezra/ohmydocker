@@ -1,13 +1,22 @@
 services:
   rsshub:
-    image: diygod/rsshub:latest
+    image: ${RSSHUB_IMAGE:-diygod/rsshub:latest}
     container_name: rsshub
+    init: true
     restart: unless-stopped
+    env_file:
+      - .env
     ports:
       - "127.0.0.1:1200:1200"
     environment:
       - NODE_ENV=production
       - CACHE_TYPE=memory
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:1200/', res => process.exit(res.statusCode < 500 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
     logging:
       driver: "json-file"
       options:

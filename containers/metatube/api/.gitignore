@@ -1,114 +1,14 @@
-# =========================
-# 1. 文档（只保留主 README）
-# =========================
-*.md
-!README.md
-!README.cn.md
-
-# =========================
-# 2. 测试 / 脚本
-# =========================
-test*.py
-debug*.py
-run*.py
-# =========================
-# 3. 后端 / 数据 / 临时目录（若这些目录确实不进仓库）
-# =========================
-/metatube/
-/fastapi/
-
-# =========================
-# 4. 构建产物 / 临时文件
-# =========================
-/build/
-/coverage/
-*.tmp
-*.log
-*.cache
-
-# =========================
-# 5. Flutter 自动生成 / 缓存
-# =========================
-.flutter-plugins-dependencies
-.metadata
-.dart_tool/
-.packages
-.pub-cache/
-.pub/
-flutter_*.png
-generated_plugin_registrant.dart
-
-# =========================
-# 6. Flutter 资源（关键：assets 不能忽略）
-# =========================
-!assets/**
-!assets/images/**
-
-# =========================
-# 7. Android 构建 & 本地配置
-# =========================
-/android/.gradle/
-/android/app/build/
-/android/build/reports/
-/android/captures/
-/android/local.properties
-/android/key.properties
-/android/*.jks
-/android/gradle/wrapper/gradle-wrapper.jar
-
-# ✅ 关键：明确保留 launcher icons（防止你未来又加了 *.png 忽略时误伤）
-!/android/app/src/main/res/mipmap-*/ic_launcher*.png
-!/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
-
-# =========================
-# 8. iOS 构建缓存
-# =========================
-/ios/Pods/
-/ios/.symlinks/
-/ios/Flutter/Flutter.framework/
-/ios/Flutter/Flutter.podspec
-ios/**/xcuserdata/
-
-# =========================
-# 9. Web（只保留入口）
-# =========================
-/web/*
-!/web/index.html
-# 如需 PWA 再放开：
-# !/web/manifest.json
-# !/web/icons/**
-
-# =========================
-# 10. IDE / 系统垃圾
-# =========================
-.idea/
-.vscode/
-*.iml
-*.ipr
-*.iws
-.DS_Store
-Thumbs.db
-*~
-*.swp
-*.swo
-
-# =========================
-# 11. Python 缓存 / 虚拟环境
-# =========================
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
 *.egg-info/
 .venv/
 venv/
-
-# =========================
-# 12. 密钥 / 环境变量
-# =========================
-*.env
-*.secret
-# =========================
-# 13. 根目录 JSON 文件（新增）
-#=========================
-/*.json
+*.log
+*.tmp
+*.cache
+.env
+.env.*
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

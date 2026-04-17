@@ -23,6 +23,7 @@ The repository contains **two separate applications** with different purposes:
 - Full-featured service with scheduling, email, and PostgreSQL persistence
 - Entry point: `main.py` with routes:
   - `POST /api/check-updates` - n8n integration endpoint
+  - `POST /api/fetch/telegram` - Telegram Bot integration endpoint
   - `GET /run` - Scheduled execution (checks if it's time to send email)
   - `GET /run/force` - Confirmation page for manual execution
   - `POST /run/force/execute` - Force execute fetch + email immediately
@@ -39,7 +40,6 @@ Separates data access from business logic:
 ### Provider Pattern (`services/providers/`)
 Abstract `Provider` base class for scraping sources:
 - `JavDBProvider` - Main scraping implementation with anti-bot measures
-- `JavBusProvider` - Alternative source (partial implementation)
 - Implement `Provider` interface to add new sources
 
 ### Task-Based Processing
@@ -97,6 +97,7 @@ Key environment variables:
 - `RESEND_API_KEY`, `EMAIL_FROM` - Resend API email service (fallback to SMTP)
 - `SEND_MODE` - "FASTAPI" (send email) or "N8N" (webhook mode)
 - `N8N_WEBHOOK_URL` - n8n webhook URL for SEND_MODE=N8N
+- `SERVICE_API_KEY` - Optional shared key for API auth via `X-API-Key`
 - `SCHEDULE_HOUR`, `SCHEDULE_MINUTE` - Email send time in JST
 - `SCHEDULE_INTERVAL_DAYS` - Days between emails
 - `FETCH_LIMIT` - Movies to fetch per run

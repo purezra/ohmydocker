@@ -7,8 +7,9 @@ Telegram 影片采集 Bot
 import asyncio
 import logging
 import os
+
 import httpx
-from telegram import Update, InputMediaPhoto
+from telegram import Update
 from telegram.ext import (
     Application,
     CommandHandler,
@@ -17,7 +18,8 @@ from telegram.ext import (
 
 # ============ 配置 ============
 BOT_TOKEN = ""  # 从环境变量或直接填写
-API_BASE = os.environ.get("API_BASE", "http://127.0.0.1:7861")  # javdb-updater API 地址
+API_BASE = os.environ.get("API_BASE", "http://api:7862")  # javdb-updater API 地址
+SERVICE_API_KEY = os.environ.get("SERVICE_API_KEY", "")
 MAX_MOVIES = 20  # 单次最大采集数
 
 logging.basicConfig(
@@ -29,8 +31,16 @@ logger = logging.getLogger(__name__)
 
 async def fetch_movies(limit: int = 5) -> dict:
     """调用 API 采集影片"""
+    headers = {}
+    if SERVICE_API_KEY:
+        headers["X-API-Key"] = SERVICE_API_KEY
+
     async with httpx.AsyncClient(timeout=120) as client:
-        resp = await client.get(f"{API_BASE}/api/fetch/telegram", params={"limit": limit})
+        resp = await client.post(
+            f"{API_BASE}/api/fetch/telegram",
+            params={"limit": limit},
+            headers=headers,
+        )
         resp.raise_for_status()
         return resp.json()
 

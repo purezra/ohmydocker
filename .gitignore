@@ -52,7 +52,9 @@ crash.journal
 # Docker runtime data
 volumes/metatube/
 volumes/n8n/
+volumes/fetch-mail-movies/
 volumes/social-digest/.env
 
 # Service-specific local env files
-rsshub/.env
+containers/rsshub/.env
+containers/fetch-mail-movies/.env.bot

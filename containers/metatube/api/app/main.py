@@ -2,9 +2,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import logging
 
-from backend.routers.search import router as search_router
-from backend.routers.enhanced_search import router as enhanced_search_router
-from backend.routers.covers_router import router as covers_router
+from app.routers.search import router as search_router
+from app.routers.enhanced_search import router as enhanced_search_router
+from app.routers.covers_router import router as covers_router
 
 # 配置日志
 logging.basicConfig(level=logging.DEBUG)
@@ -32,7 +32,7 @@ async def health():
 
 # 添加简化搜索端点（向后兼容）
 from fastapi.responses import RedirectResponse
-from backend.routers.search import search as search_function
+from app.routers.search import search as search_function
 
 @app.get("/search")
 async def search_redirect(code: str):
@@ -58,7 +58,7 @@ async def test_javdb(code: str = "AVSW-068"):
     
     # 先测试导入
     try:
-        from backend.services.javdb_cover import fetch_javdb_cover_url, build_cover_url_from_id
+        from app.services.javdb_cover import fetch_javdb_cover_url, build_cover_url_from_id
         result["import_success"] = True
     except Exception as e:
         result["import_error"] = f"{type(e).__name__}: {str(e)}"
@@ -141,7 +141,7 @@ async def test_cover_generation(code: str = "AVSW-068"):
     result = {"code": code, "test_type": "cover_generation"}
 
     try:
-        from backend.services.cover_storage import cover_storage
+        from app.services.cover_storage import cover_storage
 
         # 测试生成一个已知的封面URL
         test_cover_url = "https://c0.jdbstatic.com/covers/a3/AID-118.jpg"
@@ -170,8 +170,8 @@ async def test_translation(text: str = "テストテキスト"):
     result = {"test_type": "translation", "input_text": text}
 
     try:
-        from backend.services.translator import translate_text, TencentTranslator
-        from backend import config
+        from app.services.translator import translate_text, TencentTranslator
+        from app import config
 
         result["config"] = {
             "ENABLE_TRANSLATION": config.ENABLE_TRANSLATION,
@@ -208,7 +208,7 @@ async def test_best_cover(code: str = "CAWD-924"):
     result = {"test_type": "best_cover_selection", "code": code}
     
     try:
-        from backend.services.best_cover_selector import best_cover_selector
+        from app.services.best_cover_selector import best_cover_selector
         
         # 模拟元数据
         test_metadata = {
@@ -264,7 +264,7 @@ async def test_actor_mapping():
     result = {"test_type": "actor_mapping"}
     
     try:
-        from backend.services.actor_mapper import actor_mapper
+        from app.services.actor_mapper import actor_mapper
         
         # 模拟元数据
         test_metadata = {

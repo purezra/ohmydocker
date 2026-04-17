@@ -6,17 +6,25 @@ services:
     build:
       context: ./metatube
       dockerfile: Dockerfile
+      args:
+        METATUBE_SERVER_IMAGE: ${METATUBE_SERVER_IMAGE:-ghcr.io/metatube-community/metatube-server:latest}
     container_name: metatube
+    init: true
     restart: always
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
-      - /home/ubuntu/docker/volumes/metatube:/app
+      - ${DOCKER_HOME:-/home/ubuntu/docker}/volumes/metatube/metatube_data:/data
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/"]
       interval: 30s
       timeout: 10s
       retries: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   # -------------------------------------------
   # Metatube API（FastAPI 接口层）
@@ -26,6 +34,7 @@ services:
       context: ./api
       dockerfile: Dockerfile
     container_name: metatube-api
+    init: true
     restart: always
     ports:
       - "127.0.0.1:7860:7860"
@@ -36,5 +45,17 @@ services:
       - METATUBE_BASE=http://metatube:8080
       - CONNECT_TIMEOUT=60
       - READ_TIMEOUT=120
+      - COVER_STORAGE_DIR=/data/covers
     volumes:
-      - /home/ubuntu/docker/containers/metatube/api:/app
+      - ${DOCKER_HOME:-/home/ubuntu/docker}/volumes/metatube/covers:/data/covers
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7860/health', timeout=5)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

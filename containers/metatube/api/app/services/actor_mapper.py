@@ -4,7 +4,7 @@
 
 功能：
 1. 从元数据中选择最长的非空 actors 字段
-2. 使用 actor_alias.csv 字典映射为常用名
+2. 使用 data/actor_alias.csv 字典映射为常用名
 3. 支持多对一映射（多个日文名映射到同一个常用名）
 4. 自动合并重复的映射结果
 """
@@ -24,11 +24,13 @@ class ActorMapper:
         初始化映射器
         
         Args:
-            csv_path: CSV字典文件路径，默认为 actor_alias.csv
+            csv_path: CSV字典文件路径，默认为 data/actor_alias.csv
         """
         if csv_path is None:
-            # 默认路径：项目根目录下的 actor_alias.csv
-            csv_path = os.path.join(os.path.dirname(__file__), '..', '..', 'actor_alias.csv')
+            # 默认路径：项目根目录下的 data/actor_alias.csv
+            csv_path = os.path.join(
+                os.path.dirname(__file__), '..', '..', 'data', 'actor_alias.csv'
+            )
         
         self.csv_path = csv_path
         self.alias_map: Dict[str, str] = {}  # 单个日文名 -> 中文名

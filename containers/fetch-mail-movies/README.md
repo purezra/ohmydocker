@@ -17,7 +17,7 @@ n8n_fetchlatest/
 ├── requirements.txt             Python 依赖
 ├── Dockerfile                   镜像构建
 │
-├── api/v1/endpoints/
+├── api/
 │   └── updates.py               POST /api/check-updates — n8n 集成入口
 │
 ├── core/
@@ -48,8 +48,7 @@ n8n_fetchlatest/
 ├── services/                    业务逻辑层
 │   ├── providers/               数据源抽象
 │   │   ├── base.py             Provider 抽象基类
-│   │   ├── javdb.py             JavDB HTTP 调度（委托 parser）
-│   │   └── javbus.py            JavBus 存根（未实装）
+│   │   └── javdb.py             JavDB HTTP 调度（委托 parser）
 │   ├── scraping_coordinator.py  演员循环 + 去重缓存 + 智能分页 + magnet 并发获取
 │   ├── magnet_fetcher.py        并发磁力获取（HTTP + CF检测）
 │   ├── update_service.py         编排层：任务创建 → 采集 → 写库 → 触发邮件
@@ -71,7 +70,7 @@ n8n_fetchlatest/
 n8n / 定时器 / 手动访问
     │
     ▼
-POST /api/check-updates          api/v1/endpoints/updates.py
+POST /api/check-updates          api/updates.py
     │
     ▼
 UpdateService.run()              services/update_service.py   ← 编排层
@@ -106,13 +105,15 @@ EmailService.send_task_email()  services/email_service.py
 ### 1. 配置环境变量
 
 ```bash
-# 创建 .env 文件
+# 创建 API 服务配置
 cat > .env << 'EOF'
 # 数据库（Supabase PostgreSQL 或本地 Postgres）
 DATABASE_URL=postgresql+asyncpg://postgres.xxxxx:password@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres
 
 # 调试（生产环境设为 false）
 DEBUG=false
+AUTO_CREATE_TABLES=true
+SERVICE_API_KEY=replace-with-a-random-secret
 
 # 发送模式：FASTAPI=直接发邮件，N8N=调用 webhook
 SEND_MODE=FASTAPI
@@ -139,8 +140,22 @@ SCHEDULE_INTERVAL_DAYS=3
 FETCH_LIMIT=15
 MAX_PAGES=3
 
+# PostgreSQL 连接池
+DB_POOL_RECYCLE_SECONDS=300
+DB_POOL_TIMEOUT_SECONDS=60
+DB_POOL_SIZE=5
+DB_MAX_OVERFLOW=10
+DB_COMMAND_TIMEOUT_SECONDS=120
+
 # 反爬（选填，有 Cookie 可降低被拦概率）
 JAVDB_COOKIE=over18=1
+EOF
+
+# 创建 Telegram Bot 最小配置
+cat > .env.bot << 'EOF'
+TELEGRAM_BOT_TOKEN=123456789:telegram-bot-token
+API_BASE=http://api:7862
+SERVICE_API_KEY=replace-with-the-same-random-secret
 EOF
 ```
 
@@ -192,15 +207,15 @@ INSERT INTO favorite_actors (actor, urlid) VALUES
 ### 4. 启动 Docker
 
 ```bash
-# 构建并启动
-docker build -t javdb-update-checker .
-docker run -d --name javdb-updater -p 7860:7860 --env-file .env javdb-update-checker
+# 推荐：从项目根目录统一编排启动
+cd /home/ubuntu/docker
+docker compose up -d api tg-bot
 
 # 查看日志
-docker logs -f javdb-updater
+docker compose logs -f api
 
 # 测试接口
-curl http://localhost:7860/ping
+curl http://localhost:7862/ping
 ```
 
 ---
@@ -210,6 +225,8 @@ curl http://localhost:7860/ping
 ### POST /api/check-updates
 
 n8n 或外部调用的主入口。
+
+默认建议带上请求头：`X-API-Key: <SERVICE_API_KEY>`。未配置 `SERVICE_API_KEY` 时接口仍可访问，但生产环境不建议这样运行。
 
 **参数：**
 ```json
@@ -247,9 +264,21 @@ n8n 或外部调用的主入口。
 
 定时调度入口，由外部定时器（n8n、cron）访问，判断是否到发送时间。
 
-### GET /run/force/execute
+支持 `POST /run`，并建议同样带上 `X-API-Key` 请求头。
+
+### GET /run/force
+
+手动确认页面。页面会渲染一个真正的 `POST` 表单，不再依赖缺失的模板文件。
+
+### POST /run/force/execute
 
 手动立即执行：采集最新影片 + 发送邮件，忽略调度时间。
+
+如果启用了 `SERVICE_API_KEY`，可以通过表单输入，或在请求头中传 `X-API-Key`。
+
+### POST /api/fetch/telegram
+
+Telegram Bot 专用入口。`GET /api/fetch/telegram` 仍保留为兼容模式，但建议尽快迁移到 `POST`。
 
 ### GET /health
 
@@ -263,8 +292,10 @@ n8n 或外部调用的主入口。
 
 ```
 Method: POST
-URL: http://<你的服务器>:7860/api/check-updates
-Authentication: None
+URL: http://api:7862/api/check-updates
+Authentication: Header Auth
+Header Name: X-API-Key
+Header Value: {{ $env.SERVICE_API_KEY }}
 
 Body (JSON):
 {
@@ -275,6 +306,8 @@ Body (JSON):
 ```
 
 定时触发建议每 6-12 小时一次，系统内部会自动判断距离上次发送是否达到 `SCHEDULE_INTERVAL_DAYS`。
+
+如果 Telegram 命令入口改由 n8n 工作流负责，则不要再同时启动 `tg-bot` 容器并复用同一个 bot token；否则 Telegram 更新会被两个消费者竞争。
 
 ---
 

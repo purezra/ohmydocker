@@ -1,4 +1,5 @@
-FROM ghcr.io/metatube-community/metatube-server:latest
+ARG METATUBE_SERVER_IMAGE=ghcr.io/metatube-community/metatube-server:latest
+FROM ${METATUBE_SERVER_IMAGE}
 
 ENV PORT=8080
 EXPOSE 8080

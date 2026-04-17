@@ -1,20 +1,24 @@
 services:
   n8n:
-    image: n8nio/n8n:latest
+    image: ${N8N_IMAGE:-n8nio/n8n:latest}
     container_name: n8n
+    init: true
     restart: always
     user: "1000:1000"
     ports:
       - "127.0.0.1:5678:5678"
-    environment:
-      - N8N_BASIC_AUTH_ACTIVE=true
-      - N8N_BASIC_AUTH_USER=admin
-      - N8N_BASIC_AUTH_PASSWORD=password123
-      - GENERIC_TIMEZONE=Asia/Shanghai
-      - N8N_SECURE_COOKIE=false
-      - TZ=Asia/Shanghai
-      - WEBHOOK_URL=https://n8n.icepig.top
-      - N8N_ENCRYPTION_KEY=YErTKg36tiOrG/Eg2CQnXRnMoZgqC0my
-      - N8N_PAYLOAD_SIZE_MAX=16
+    env_file:
+      - .env
     volumes:
-      - /home/ubuntu/docker/volumes/n8n:/home/node/.n8n
+      - ${DOCKER_HOME:-/home/ubuntu/docker}/volumes/n8n:/home/node/.n8n
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:5678/', res => process.exit(res.statusCode < 500 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

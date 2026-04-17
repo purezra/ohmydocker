@@ -13,7 +13,7 @@ from fastapi import APIRouter, Query, HTTPException, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi import status
 
-from backend.services.cover_storage import cover_storage
+from app.services.cover_storage import cover_storage
 
 router = APIRouter()
 logger = logging.getLogger(__name__)

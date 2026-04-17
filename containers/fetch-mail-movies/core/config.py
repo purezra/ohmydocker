@@ -8,6 +8,10 @@ class Settings(BaseSettings):
     # 如需使用 Supabase PostgreSQL，请在环境变量中设置 DATABASE_URL
     DATABASE_URL: str = "sqlite+aiosqlite:///./app.db"
     DEBUG: bool = False
+    AUTO_CREATE_TABLES: bool = True
+
+    # 服务鉴权
+    SERVICE_API_KEY: str = ""
 
     # SMTP 邮件配置
     SMTP_HOST: str = ""
@@ -45,6 +49,13 @@ class Settings(BaseSettings):
     ]
     JAVDB_MIN_REQUEST_INTERVAL: float = 3.0  # 请求节流间隔（秒）
     JAVDB_COOKIE: str = "over18=1"  # 成人确认 Cookie
+
+    # PostgreSQL 连接池配置
+    DB_POOL_RECYCLE_SECONDS: int = 300
+    DB_POOL_TIMEOUT_SECONDS: int = 60
+    DB_POOL_SIZE: int = 5
+    DB_MAX_OVERFLOW: int = 10
+    DB_COMMAND_TIMEOUT_SECONDS: int = 120
 
     class Config:
         env_file = ".env"

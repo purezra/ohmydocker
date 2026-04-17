@@ -11,7 +11,7 @@ from urllib.parse import urljoin
 import httpx
 from bs4 import BeautifulSoup
 
-from backend.config import JAVBUS_BASE_URL, JAVBUS_REQUEST_TIMEOUT
+from app.config import JAVBUS_BASE_URL, JAVBUS_REQUEST_TIMEOUT
 
 logger = logging.getLogger(__name__)
 

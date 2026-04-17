@@ -11,7 +11,7 @@ import asyncio
 import logging
 from typing import Dict, Any, Optional, List, Set
 
-from backend.config import FIELD_PRIORITY, is_source_enabled, get_effective_priority, ENABLE_TRANSLATION
+from app.config import FIELD_PRIORITY, is_source_enabled, get_effective_priority, ENABLE_TRANSLATION
 
 logger = logging.getLogger(__name__)
 
@@ -94,7 +94,7 @@ async def fetch_all_metadata(code: str, metatube_data: Optional[Dict[str, Any]] 
     if is_source_enabled("javdb"):
         async def fetch_javdb():
             try:
-                from backend.services.javdb_metadata import fetch_javdb_metadata, metadata_to_dict
+                from app.services.javdb_metadata import fetch_javdb_metadata, metadata_to_dict
                 result = await fetch_javdb_metadata(code)
                 return metadata_to_dict(result) if result else None
             except Exception as e:
@@ -109,7 +109,7 @@ async def fetch_all_metadata(code: str, metatube_data: Optional[Dict[str, Any]] 
     if is_source_enabled("javbus"):
         async def fetch_javbus():
             try:
-                from backend.services.javbus_metadata import fetch_javbus_metadata, metadata_to_dict
+                from app.services.javbus_metadata import fetch_javbus_metadata, metadata_to_dict
                 result = await fetch_javbus_metadata(code)
                 return metadata_to_dict(result) if result else None
             except Exception as e:
@@ -124,7 +124,7 @@ async def fetch_all_metadata(code: str, metatube_data: Optional[Dict[str, Any]] 
     if is_source_enabled("javlibrary"):
         async def fetch_javlibrary():
             try:
-                from backend.services.javlibrary_metadata import fetch_javlibrary_metadata, metadata_to_dict
+                from app.services.javlibrary_metadata import fetch_javlibrary_metadata, metadata_to_dict
                 result = await fetch_javlibrary_metadata(code)
                 return metadata_to_dict(result) if result else None
             except Exception as e:
@@ -398,7 +398,7 @@ async def enhance_metatube_data(
         if enhanced.get("title"):
             try:
                 logger.info(f"[Enhancer] Attempting to translate title: {enhanced['title'][:50]}...")
-                from backend.services.translator import translate_text
+                from app.services.translator import translate_text
                 title_cn = await translate_text(enhanced["title"], source="auto", target="zh")
                 if title_cn:
                     enhanced["title_cn"] = title_cn
@@ -418,7 +418,7 @@ async def enhance_metatube_data(
         if enhanced.get("tags"):
             try:
                 logger.info(f"[Enhancer] Attempting to translate {len(enhanced['tags'])} tags: {enhanced['tags'][:3]}...")
-                from backend.services.translator import translate_tags
+                from app.services.translator import translate_tags
                 translated_tags = await translate_tags(enhanced["tags"])
                 if translated_tags and len(translated_tags) > 0:
                     enhanced["tags"] = translated_tags

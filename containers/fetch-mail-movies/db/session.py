@@ -29,14 +29,14 @@ else:
         settings.async_database_url,
         echo=settings.DEBUG,
         pool_pre_ping=True,
-        pool_recycle=300,  # 5分钟回收连接
-        pool_timeout=60,   # 连接超时60秒
-        pool_size=5,       # 连接池大小
-        max_overflow=10,   # 最大溢出连接数
+        pool_recycle=settings.DB_POOL_RECYCLE_SECONDS,
+        pool_timeout=settings.DB_POOL_TIMEOUT_SECONDS,
+        pool_size=settings.DB_POOL_SIZE,
+        max_overflow=settings.DB_MAX_OVERFLOW,
         connect_args={
             "statement_cache_size": 0,
             "prepared_statement_cache_size": 0,
-            "command_timeout": 120,  # 命令超时120秒
+            "command_timeout": settings.DB_COMMAND_TIMEOUT_SECONDS,
             "server_settings": {
                 "jit": "off",  # 禁用 JIT 以提高简单查询性能
             },

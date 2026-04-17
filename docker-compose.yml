@@ -8,7 +8,7 @@
 #   docker compose down           # 停止全部
 #
 # 单服务操作：
-#   cd /home/ubuntu/docker/containers/metatube && docker compose up -d
+#   docker compose up -d metatube-api
 # ============================================
 
 include:
@@ -16,4 +16,5 @@ include:
   - ./containers/social-digest/docker-compose.yml
   - ./containers/rsshub/docker-compose.yml
   - ./containers/feishu-token/docker-compose.yml
+  - ./containers/fetch-mail-movies/docker-compose.yml
   - ./containers/n8n/docker-compose.yml

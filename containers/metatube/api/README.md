@@ -51,7 +51,7 @@ license: mit
 ### 6. 演员名称映射 🆕
 - **自动映射**：将日文演员名映射为常用中文名
 - **智能选择**：从多个数据源中选择最长的演员列表
-- **CSV 字典**：使用 `actor_alias.csv` 维护映射关系
+- **CSV 字典**：使用 `data/actor_alias.csv` 维护映射关系
 - **保留原名**：在 `actors_original` 字段中保留原始日文名
 
 ## 🏗️ 技术架构
@@ -59,7 +59,7 @@ license: mit
 ### 目录结构
 ```
 fastapi/
-├── backend/
+├── app/
 │   ├── main.py              # FastAPI 应用入口
 │   ├── config.py            # 配置管理
 │   ├── routers/
@@ -80,7 +80,10 @@ fastapi/
 │       ├── search_aggregator.py    # 搜索结果聚合
 │       ├── metadata_normalizer.py  # 元数据标准化
 │       └── magnet_parser.py        # 磁力链接解析
-├── actor_alias.csv          # 🆕 演员名称映射字典
+├── data/
+│   └── actor_alias.csv      # 🆕 演员名称映射字典
+├── scripts/
+│   └── verify_deployment.sh # 部署验证脚本
 ├── requirements.txt          # Python 依赖
 └── Dockerfile               # Docker 构建文件
 ```
@@ -248,8 +251,7 @@ fastapi/
 pip install -r requirements.txt
 
 # 启动开发服务器
-cd backend
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 ### Docker 部署
@@ -348,7 +350,7 @@ https://awsimgsrc.dmm.co.jp/pics_dig/digital/video/{code}/{code}pl.jpg
 
 ### 添加新的封面源
 
-1. 在 `backend/services/` 下创建新模块，如 `new_source_cover.py`
+1. 在 `app/services/` 下创建新模块，如 `new_source_cover.py`
 2. 实现 `fetch_xxx_cover(code: str)` 异步函数
 3. 在 `enhanced_search.py` 的 `enhance_with_cover_sources()` 中添加调用
 4. 在 `immediate_cover_downloader.py` 中配置优先级
@@ -364,4 +366,3 @@ export DEBUG_METADATA=1
 ## 📄 许可证
 
 MIT License
-

@@ -1,0 +1,322 @@
+{
+  "name": "Telegram 影片采集",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "7479ef7e-3699-44e1-b4b9-c059c26e1d78",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        320,
+        224
+      ],
+      "webhookId": "a2a693f4-8f58-45bc-a8dd-9b43837a6444",
+      "credentials": {
+        "telegramApi": {
+          "id": "TJOmuTcoEeMXElKi",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = String($json.message?.text ?? '').trim();\nconst chatId = $json.message?.chat?.id;\nif (!chatId) {\n  return [];\n}\nconst match = text.match(/^\\/fetch(?:@\\w+)?(?:\\s+(\\d+))?$/i);\nconst limit = match ? Math.min(Math.max(parseInt(match[1] ?? '5', 10), 1), 20) : 5;\nreturn [{\n  json: {\n    chatId,\n    text,\n    command: match ? 'fetch' : 'unknown',\n    limit,\n  },\n}];"
+      },
+      "id": "d1408f2d-4e90-4aaf-aa11-c1df83d0f08f",
+      "name": "解析命令",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "valid-fetch-command",
+              "leftValue": "={{ $json.command }}",
+              "rightValue": "fetch",
+              "operator": {
+                "type": "equals",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6ae6e1d9-ae46-4322-9247-a77090a2a834",
+      "name": "IF /fetch 命令",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        800,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.FETCH_MOVIES_API_BASE || 'http://api:7862') + '/api/fetch/telegram' }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "={{ $json.limit }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.FETCH_MOVIES_SERVICE_API_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "2ce4fae1-7076-47da-9f14-0bf035ffaf80",
+      "name": "触发采集接口",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1040,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "count-check",
+              "leftValue": "={{ $json.count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "gt",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d6fbccd3-710e-49a4-bde3-1bc1ce39229c",
+      "name": "IF 有新影片",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        128
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const movies = Array.isArray($json.movies) ? $json.movies : [];\nconst count = Number($json.count ?? movies.length ?? 0);\nreturn movies.map((movie) => ({\n  json: {\n    ...movie,\n    totalCount: count,\n  },\n}));"
+      },
+      "id": "47f9df8f-13da-4d13-9bb3-6d288ed74a95",
+      "name": "拆分影片列表",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1520,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "{{ $node[\"解析命令\"].json.chatId }}",
+        "text": "🎬 <b>{{ $json.code }}</b>\n━━━━━━━━━━━━\n📽️ {{ $json.title }}\n👤 演员: {{ $json.actor || '未知' }}\n📅 日期: {{ $json.release_date || '未知' }}\n<a href=\"{{ $json.homepage }}\">🔗 影片链接</a>\n🧲 {{ $json.magnet ? '磁链已抓取' : '暂无磁链' }}",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "4fab123a-61b4-4f3f-8741-dbd2238c59cb",
+      "name": "发送影片详情",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1760,
+        64
+      ],
+      "webhookId": "d23d133c-259f-4e51-b368-c969a51b121b",
+      "credentials": {
+        "telegramApi": {
+          "id": "TJOmuTcoEeMXElKi",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "{{ $node[\"解析命令\"].json.chatId }}",
+        "text": "😴 暂无新影片更新",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "a987087e-f709-4e35-b93b-5b8708f91958",
+      "name": "无新影片回复",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1520,
+        224
+      ],
+      "webhookId": "89822fb7-bf8f-4ea8-a0cf-483b250e48a4",
+      "credentials": {
+        "telegramApi": {
+          "id": "TJOmuTcoEeMXElKi",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "{{ $json.chatId }}",
+        "text": "❌ 用法: /fetch 或 /fetch 5",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "26903fe5-cd0d-4e25-8b65-0570b30aa6e5",
+      "name": "未知命令回复",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1040,
+        352
+      ],
+      "webhookId": "a54a4f1c-1ddb-47f9-b234-a997b2edf3b3",
+      "credentials": {
+        "telegramApi": {
+          "id": "TJOmuTcoEeMXElKi",
+          "name": "Telegram account 3"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "解析命令",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析命令": {
+      "main": [
+        [
+          {
+            "node": "IF /fetch 命令",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF /fetch 命令": {
+      "main": [
+        [
+          {
+            "node": "触发采集接口",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "未知命令回复",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "触发采集接口": {
+      "main": [
+        [
+          {
+            "node": "IF 有新影片",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF 有新影片": {
+      "main": [
+        [
+          {
+            "node": "拆分影片列表",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "无新影片回复",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "拆分影片列表": {
+      "main": [
+        [
+          {
+            "node": "发送影片详情",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "438e462e-e427-429e-b488-685a4c038225",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "948c75079fbc7ba1190041d3c4a4503d906157f53d9586dec2a3e3b9e3f8cfe1"
+  },
+  "id": "RUIoxiByaLc3pI4m",
+  "tags": []
+}

@@ -7,12 +7,12 @@ from urllib.parse import urlparse
 
 from fastapi import APIRouter, Query
 
-from backend.services.metatube_client import search_by_code
-from backend.services.magnet_parser import extract_code_from_magnet
-from backend.services.metadata_normalizer import normalize_metadata
-from backend.services.javdb_cover import fetch_javdb_cover_url
-from backend.services.javbus_cover import fetch_javbus_cover, CoverResult
-from backend.services.dmm_cover import build_dmm_cover_from_code, is_dmm_source
+from app.services.metatube_client import search_by_code
+from app.services.magnet_parser import extract_code_from_magnet
+from app.services.metadata_normalizer import normalize_metadata
+from app.services.javdb_cover import fetch_javdb_cover_url
+from app.services.javbus_cover import fetch_javbus_cover, CoverResult
+from app.services.dmm_cover import build_dmm_cover_from_code, is_dmm_source
 
 router = APIRouter()
 logger = logging.getLogger(__name__)

@@ -13,7 +13,7 @@ from typing import Optional, List, Dict, Any
 
 import httpx
 
-from backend import config
+from app import config
 
 logger = logging.getLogger(__name__)
 

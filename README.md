@@ -119,7 +119,8 @@
 |------|------|
 | `POST /api/check-updates` | n8n 集成主入口，触发采集 + 邮件 |
 | `GET /run` | 定时调度入口（由 n8n/cron 定时调用） |
-| `GET /run/force/execute` | 手动立即执行（忽略调度时间） |
+| `POST /run/force/execute` | 手动立即执行（忽略调度时间） |
+| `POST /api/fetch/telegram` | Telegram Bot 拉取最新影片 |
 | `GET /health` | 健康检查 |
 
 **核心流程**:
@@ -134,10 +135,14 @@
 **运行方式**:
 通过根目录统一编排启动。服务会自动挂载 `volumes/fetch-mail-movies/data` 作为本地持久化目录，并暴露 `127.0.0.1:7862`。
 
+**鉴权提示**:
+如果在 `containers/fetch-mail-movies/.env` 中配置了 `SERVICE_API_KEY`，则 n8n、cron 和其他调用方都需要通过 `X-API-Key` 请求头访问执行类接口。
+
 **Telegram Bot** (`javdb-tg-bot`):
 - 独立容器，基于 `Dockerfile.bot` 构建
 - 通过 Telegram Bot 推送通知
-- 环境变量: `TELEGRAM_BOT_TOKEN`
+- 最小环境变量位于 `containers/fetch-mail-movies/.env.bot`
+- 如果改用 n8n 的 `Telegram Trigger` 工作流接同一个 bot token，请停掉 `tg-bot`，避免两个消费者同时抢 Telegram 更新
 
 ---
 
@@ -266,15 +271,36 @@ cp containers/n8n/.env.example containers/n8n/.env
 cp containers/social-digest/.env.example containers/social-digest/.env
 cp containers/feishu-token/.env.example containers/feishu-token/.env
 cp containers/rsshub/.env.example containers/rsshub/.env
+cp containers/fetch-mail-movies/.env.example containers/fetch-mail-movies/.env
+cp containers/fetch-mail-movies/.env.bot.example containers/fetch-mail-movies/.env.bot
 ```
 
-`fetch-mail-movies` 已自带 `.env.example`，第一次部署时也建议复制为 `.env` 后再填写数据库、邮箱和 Telegram 凭据。
+`fetch-mail-movies` 建议同时准备两份环境文件：`containers/fetch-mail-movies/.env` 负责数据库、邮件和服务鉴权，`containers/fetch-mail-movies/.env.bot` 只给 Telegram Bot 注入最小配置（可从对应的 `.example` 模板复制）。
 
 ### 4. 启动全部服务
 
 ```bash
 docker compose up -d
 ```
+
+### 4.1 服务器一键迁移并启动
+
+如果服务器上还在使用旧版 n8n 数据目录（例如 `/home/ubuntu/n8n_data`），可以直接运行：
+
+```bash
+cd /home/ubuntu/docker
+bash scripts/bootstrap_server.sh
+```
+
+这个脚本会自动完成以下动作：
+- 停掉当前运行中的 `n8n` 容器
+- 备份旧的 n8n 数据目录
+- 把数据迁移到当前规范的 `volumes/n8n`
+- 从旧 `config` 中同步 `N8N_ENCRYPTION_KEY`
+- 自动停用 n8n 数据库里仍处于激活状态的 Telegram Trigger 工作流，避免和 `tg-bot` 抢同一个 bot token
+- 用根目录 Compose 一次性拉起全部服务
+
+备份默认会放到 `volumes/backups/n8n/<timestamp>/`。
 
 ### 5. 查看服务状态
 
@@ -324,10 +350,11 @@ docker compose up -d --build <service_name>
 | 文件 | 作用 |
 |------|------|
 | `.env` | 根目录变量，当前主要是 `DOCKER_HOME` |
-| `containers/n8n/.env` | n8n 登录、加密和 Webhook 配置 |
+| `containers/n8n/.env` | n8n 登录、加密、Webhook，以及 `FETCH_MOVIES_*` 这类工作流级变量 |
 | `containers/social-digest/.env` | LLM、飞书、邮件配置 |
 | `containers/feishu-token/.env` | 飞书 app 凭据和服务 API key |
-| `containers/fetch-mail-movies/.env` | 数据库、邮件、Telegram 配置 |
+| `containers/fetch-mail-movies/.env` | 数据库、邮件、调度和 `SERVICE_API_KEY` |
+| `containers/fetch-mail-movies/.env.bot` | Telegram Bot Token、内部 `API_BASE` 和 `SERVICE_API_KEY` |
 | `containers/rsshub/.env` | RSSHub 路由相关环境变量（如微博 cookies） |
 
 ## 持久化目录

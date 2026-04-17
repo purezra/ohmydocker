@@ -15,7 +15,7 @@
 ### 1. JavBus 封面服务
 
 ```python
-from backend.services.javbus_cover import fetch_javbus_cover, CoverResult
+from app.services.javbus_cover import fetch_javbus_cover, CoverResult
 
 # 获取封面
 result: Optional[CoverResult] = await fetch_javbus_cover("START-475")
@@ -34,7 +34,7 @@ if result:
 
 **辅助函数:**
 ```python
-from backend.services.javbus_cover import normalize_code_for_javbus, build_javbus_detail_url
+from app.services.javbus_cover import normalize_code_for_javbus, build_javbus_detail_url
 
 # 标准化番号
 normalized = normalize_code_for_javbus("start475")  # "START-475"
@@ -48,7 +48,7 @@ url = build_javbus_detail_url("START-475")
 ### 2. JavDB 封面服务
 
 ```python
-from backend.services.javdb_cover import fetch_javdb_cover, fetch_javdb_cover_url, CoverResult
+from app.services.javdb_cover import fetch_javdb_cover, fetch_javdb_cover_url, CoverResult
 
 # 方式1: 只获取URL（不验证）
 url: Optional[str] = await fetch_javdb_cover_url("AVSW-068")
@@ -70,7 +70,7 @@ if result:
 
 **辅助函数:**
 ```python
-from backend.services.javdb_cover import build_cover_url_from_id
+from app.services.javdb_cover import build_cover_url_from_id
 
 # 根据video_id构造封面URL
 url = build_cover_url_from_id("WwynAe")
@@ -82,7 +82,7 @@ url = build_cover_url_from_id("WwynAe")
 ### 3. JavLibrary 封面服务
 
 ```python
-from backend.services.javlibrary_cover import (
+from app.services.javlibrary_cover import (
     build_dmm_cover_from_code,
     build_dmm_cover_from_code_async,
     is_javlibrary_source,
@@ -173,9 +173,9 @@ async def validate_image_url(url: str, client: httpx.AsyncClient) -> Tuple[bool,
 ### 在路由中使用
 
 ```python
-from backend.services.javbus_cover import fetch_javbus_cover
-from backend.services.javdb_cover import fetch_javdb_cover_url
-from backend.services.javlibrary_cover import build_dmm_cover_from_code
+from app.services.javbus_cover import fetch_javbus_cover
+from app.services.javdb_cover import fetch_javdb_cover_url
+from app.services.javlibrary_cover import build_dmm_cover_from_code
 
 @router.get("/cover")
 async def get_cover(code: str, source: str = "javbus"):
@@ -231,7 +231,7 @@ async def get_best_cover(code: str) -> Optional[str]:
 
 ## 配置
 
-相关配置在 `backend/config.py` 中：
+相关配置在 `app/config.py` 中：
 
 ```python
 # JavBus 配置

@@ -1,0 +1,15 @@
+.env
+.env.bot
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+.git/
+.pytest_cache/
+.mypy_cache/
+data/
+app/data/
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
