@@ -1,0 +1,343 @@
+# Oh My Docker
+
+个人服务器 Docker 服务集合，基于 `docker compose` 统一管理多个自托管服务。
+
+---
+
+## 目录
+
+- [架构概览](#架构概览)
+- [服务列表](#服务列表)
+  - [Metatube 元数据服务](#1-metatube-元数据服务)
+  - [Metatube API 搜索接口](#2-metatube-api-搜索接口)
+  - [JavDB 更新采集器](#3-javdb-更新采集器)
+  - [Social Digest 社交媒体日报](#4-social-digest-社交媒体日报)
+  - [RSSHub RSS 聚合](#5-rsshub-rss-聚合)
+  - [Feishu Token 飞书 Token 缓存](#6-feishu-token-飞书-token-缓存)
+  - [n8n 工作流自动化](#7-n8n-工作流自动化)
+- [快速开始](#快速开始)
+- [统一管理命令](#统一管理命令)
+
+---
+
+## 架构概览
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                    docker-compose.yml                    │
+│              (include 统一编排所有服务)                    │
+└─────────────────────────────────────────────────────────┘
+                              │
+        ┌─────────┬───────────┼───────────┬─────────┐
+        ▼         ▼           ▼           ▼         ▼
+   ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐
+   │metatube │ │metatube │ │  fetch  │ │ social  │ │ rsshub  │
+   │  + api  │ │   -     │ │ -mail   │ │ -digest │ │         │
+   │         │ │javdb    │ │ -movies │ │         │ │         │
+   │         │ │updater  │ │         │ │         │ │         │
+   └─────────┘ │ + tg-bot│ └─────────┘ └─────────┘ └─────────┘
+              └─────────┘
+                    │
+              ┌─────────────┐
+              │ feishu-token│  ← 飞书 API Token 缓存服务（供多个服务调用）
+              │    n8n      │  ← 工作流自动化（调度 + 串联各服务）
+              └─────────────┘
+```
+
+---
+
+## 服务列表
+
+---
+
+### 1. Metatube 元数据服务
+
+**目录**: `containers/metatube/metatube/`
+
+**作用**: 元数据聚合引擎，通过 JavDB、JavBus、DMM、JavLibrary 等多个来源获取影片信息（标题、演员、封面、发行日期等）。
+
+**技术栈**: Python + MetaTube
+
+**端口**: `8080`（仅本地访问）
+
+**关键文件**:
+- `Dockerfile` — 镜像构建
+- `docker-compose.yml` — 服务编排
+
+**用法**:
+```bash
+cd containers/metatube && docker compose up -d
+```
+
+> Metatube 本身是一个独立的元数据服务，API 层通过 metatube-api 对外提供服务。
+
+---
+
+### 2. Metatube API 搜索接口
+
+**目录**: `containers/metatube/api/`
+
+**作用**: 基于 FastAPI 的 BFF（Backend For Frontend）层，为 JavGet Flutter 应用提供：
+- 番号搜索（整合多数据源）
+- 封面获取与自动裁剪（JavDB / JavBus / DMM 多源优选）
+- 演员名称映射（日文 → 中文）
+
+**技术栈**: FastAPI + httpx + Pillow + BeautifulSoup4
+
+**端口**: `7860`（仅本地访问）
+
+**主要接口**:
+| 接口 | 说明 |
+|------|------|
+| `GET /v1/search?code={code}` | 基础搜索 |
+| `GET /v1/movies/{code}` | 获取影片信息 + 生成封面 |
+| `GET /v1/covers/{cover_id}?type=list\|detail` | 获取封面图片 |
+| `GET /health` | 健康检查 |
+
+**用法**:
+```bash
+cd containers/metatube && docker compose up -d
+# 同时依赖 metatube 服务（metatube-api 会在 metatube 就绪后启动）
+```
+
+**环境变量**:
+| 变量 | 默认值 | 说明 |
+|------|--------|------|
+| `METATUBE_BASE` | — | MetaTube 服务地址 |
+| `CONNECT_TIMEOUT` | `30` | 连接超时（秒） |
+| `READ_TIMEOUT` | `60` | 读取超时（秒） |
+| `TENCENT_TRANSLATE_SECRET_ID` | — | 腾讯翻译 SecretId（需环境变量注入） |
+| `TENCENT_TRANSLATE_SECRET_KEY` | — | 腾讯翻译 SecretKey（需环境变量注入） |
+
+---
+
+### 3. JavDB 更新采集器
+
+**目录**: `containers/fetch-mail-movies/`
+
+**作用**: 追踪 JavDB 上收藏演员的新片发布，自动采集磁力链接，发送邮件通知。支持 n8n 工作流集成。
+
+**技术栈**: Python 3.11 + FastAPI + PostgreSQL + SQLAlchemy 2.0 (async)
+
+**端口**: `7862`（`javdb-updater` 容器）
+
+**主要接口**:
+| 接口 | 说明 |
+|------|------|
+| `POST /api/check-updates` | n8n 集成主入口，触发采集 + 邮件 |
+| `GET /run` | 定时调度入口（由 n8n/cron 定时调用） |
+| `GET /run/force/execute` | 手动立即执行（忽略调度时间） |
+| `GET /health` | 健康检查 |
+
+**核心流程**:
+1. 读取 `favorite_actors` 表中的演员列表
+2. 爬取 JavDB 各演员页面，采集新影片
+3. 并发获取磁力链接
+4. 去重写入 `pushed_movies` 表
+5. 发送邮件通知（或触发 n8n webhook）
+
+**智能分页**: 系统记录每个演员上次爬取到的页码，下次运行时快速判断是否有新片，避免重复请求。
+
+**用法**:
+```bash
+# 需要先配置 .env（参考 .env.example）
+cd containers/fetch-mail-movies
+docker build -t javdb-update-checker .
+docker run -d -p 7862:7860 --env-file .env javdb-update-checker
+```
+
+**Telegram Bot** (`javdb-tg-bot`):
+- 独立容器，基于 `Dockerfile.bot` 构建
+- 通过 Telegram Bot 推送通知
+- 环境变量: `TELEGRAM_BOT_TOKEN`
+
+---
+
+### 4. Social Digest 社交媒体日报
+
+**目录**: `containers/social-digest/`
+
+**作用**: 多平台内容采集服务，当前支持微博，输出格式：
+- Markdown 日报
+- 飞书卡片（Feishu Card）
+- HTML 邮件
+
+**技术栈**: Python + FastAPI
+
+**端口**: `8010`（仅本地访问）
+
+**配置**: `volumes/social-digest/config/sources.yaml`
+
+```yaml
+sources:
+  weibo:
+    enabled: true
+    accounts:
+      数码闲聊站: "6048569942"
+      # 钟文泽: "1906286443"
+```
+
+启用/停用博主只需编辑 YAML，无需重建镜像。
+
+**主要接口**:
+| 接口 | 说明 |
+|------|------|
+| `GET /health` | 健康检查 |
+| `POST /run` | 触发日报生成与发送 |
+
+**用法**:
+```bash
+# 复制并编辑配置
+cp .env.example .env
+# 编辑 sources.yaml 启用/停用博主
+docker compose up -d --build
+```
+
+---
+
+### 5. RSSHub RSS 聚合
+
+**目录**: `containers/rsshub/`
+
+**作用**: 开源 RSS 聚合服务，将任意没有 RSS 的网站转换为 RSS 订阅源。
+
+**技术栈**: Node.js（[diygod/rsshub](https://github.com/DIYgod/RSSHub) 镜像）
+
+**端口**: `1200`（仅本地访问）
+
+**用法**:
+```bash
+cd containers/rsshub && docker compose up -d
+# 访问 http://localhost:1200 获取 RSSHub 提供的 RSS 源
+```
+
+---
+
+### 6. Feishu Token 飞书 Token 缓存
+
+**目录**: `containers/feishu-token/`
+
+**作用**: 飞书开放平台 Tenant Access Token 缓存服务。其他服务调用飞书 API 时，无需各自管理 Token 过期刷新逻辑，统一从该服务获取。
+
+**技术栈**: Python + FastAPI + httpx
+
+**端口**: `8000`（仅本地访问）
+
+**主要接口**:
+| 接口 | 说明 |
+|------|------|
+| `GET /token` | 获取当前缓存的飞书 Token（自动续期） |
+| `GET /health` | 健康检查 |
+
+**特性**:
+- 缓存 + 自动刷新（剩余 < 30 分钟时自动刷新）
+- 并发安全（asyncio.Lock 防击穿）
+- 失败兜底（网络波动时返回旧 Token）
+- 可选 API Key 鉴权
+
+**用法**:
+```bash
+# 需要配置 .env
+FEISHU_APP_ID=...
+FEISHU_APP_SECRET=...
+SERVICE_API_KEY=...  # 调用方需携带的密钥
+docker compose up -d
+```
+
+---
+
+### 7. n8n 工作流自动化
+
+**目录**: `containers/n8n/`
+
+**作用**: 无代码/低代码工作流自动化平台。可视化编排各服务之间的调度和串联，例如定时触发 JavDB 采集、发送飞书通知等。
+
+**技术栈**: Node.js（[n8nio/n8n](https://github.com/n8n-io/n8n) 官方镜像）
+
+**端口**: `5678`（Web UI，仅本地访问）
+
+**访问**: http://localhost:5678
+
+**默认账号**: `admin` / `password123`（**生产环境务必修改**）
+
+**用法**:
+```bash
+cd containers/n8n && docker compose up -d
+```
+
+> 可与 JavDB 更新采集器联动：n8n 定时触发 `POST /api/check-updates`，实现全自动化采集-通知流程。
+
+---
+
+## 快速开始
+
+### 1. 克隆后进入项目目录
+
+```bash
+cd /home/ubuntu/docker
+```
+
+### 2. 配置各服务的环境变量
+
+每个服务目录下都有 `.env.example` 文件，复制并填写：
+
+```bash
+# 例如 social-digest
+cp containers/social-digest/.env.example containers/social-digest/.env
+# 编辑 .env 填入真实凭据
+```
+
+### 3. 启动全部服务
+
+```bash
+docker compose up -d
+```
+
+### 4. 查看服务状态
+
+```bash
+docker compose ps
+```
+
+---
+
+## 统一管理命令
+
+```bash
+# 启动全部服务
+docker compose up -d
+
+# 停止全部服务
+docker compose down
+
+# 查看状态
+docker compose ps
+
+# 查看某个服务日志
+docker logs -f <container_name>
+
+# 重启某个服务
+docker restart <container_name>
+
+# 进入某个服务容器
+docker exec -it <container_name> /bin/bash
+
+# 单服务操作（以 metatube 为例）
+cd containers/metatube && docker compose up -d
+```
+
+---
+
+## 服务端口汇总
+
+| 服务 | 端口 | 访问地址 |
+|------|------|----------|
+| Metatube | `8080` | 仅本地 |
+| Metatube API | `7860` | 仅本地 |
+| JavDB Updater | `7862` | 仅本地 |
+| Social Digest | `8010` | 仅本地 |
+| RSSHub | `1200` | 仅本地 |
+| Feishu Token | `8000` | 仅本地 |
+| n8n | `5678` | 仅本地 |
+
+所有服务均仅绑定 `127.0.0.1`，不暴露到公网，需通过 Nginx/Caddy 等反向代理对外提供服务。
