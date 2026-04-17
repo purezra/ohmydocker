@@ -203,32 +203,39 @@ class TelegramRotationService:
     ) -> list[ActorFetchContext]:
         semaphore = asyncio.Semaphore(MAX_CONCURRENT_ACTORS)
 
-        async def load_one(actor: str, urlid: str) -> ActorFetchContext:
+        async def load_one(actor: str, urlid: str) -> tuple[str, str, list[dict], str]:
             async with semaphore:
                 cards, base_domain = await self.provider.fetch_actor_all_pages(
                     urlid=urlid,
                     max_pages=1,
                     start_page=1,
                 )
+                return actor, urlid, cards, base_domain
 
-                last_sent_code = None
-                state = await self.actor_fetch_state_repo.get(urlid)
-                if state and state.last_sent_code:
-                    last_sent_code = state.last_sent_code
-                else:
-                    last_record = await self.pushed_repo.get_actor_last_record(urlid)
-                    if last_record:
-                        last_sent_code = last_record.code
+        loaded = await asyncio.gather(*(load_one(actor, urlid) for actor, urlid in actors))
 
-                return ActorFetchContext(
+        contexts: list[ActorFetchContext] = []
+        for actor, urlid, cards, base_domain in loaded:
+            last_sent_code = None
+            state = await self.actor_fetch_state_repo.get(urlid)
+            if state and state.last_sent_code:
+                last_sent_code = state.last_sent_code
+            else:
+                last_record = await self.pushed_repo.get_actor_last_record(urlid)
+                if last_record:
+                    last_sent_code = last_record.code
+
+            contexts.append(
+                ActorFetchContext(
                     actor=actor,
                     urlid=urlid,
                     cards=cards,
                     base_domain=base_domain,
                     last_sent_code=last_sent_code,
                 )
+            )
 
-        return await asyncio.gather(*(load_one(actor, urlid) for actor, urlid in actors))
+        return contexts
 
     async def _collect_primary_movies(
         self,
