@@ -12,37 +12,14 @@ router = APIRouter()
 async def _fetch_for_telegram(limit: int = 15):
     """
     Telegram Bot 专用接口
-    执行采集并返回完整影片数据（JSON），供 n8n 解析并发送给 Telegram
+    执行轮转采集并返回完整影片数据（JSON），供 Telegram Bot 直接发送
     """
     from db.session import async_session_factory
-    from core.config import get_settings
-
-    settings = get_settings()
+    from services.telegram_rotation_service import TelegramRotationService
 
     async with async_session_factory() as session:
-        service = UpdateService(session)
-        result = await service.run(limit=limit, dry_run=False, send_email=False)
-
-    task_id = result["task_id"]
-    count = result["new_movies_count"]
-    movies = result["movies"]
-
-    return {
-        "task_id": task_id,
-        "count": count,
-        "movies": [
-            {
-                "code": m.code,
-                "title": m.title,
-                "actor": m.actor,
-                "cover_url": m.cover_url,
-                "magnet": m.magnet,
-                "homepage": m.homepage,
-                "release_date": str(m.release_date) if m.release_date else None,
-            }
-            for m in movies
-        ],
-    }
+        service = TelegramRotationService(session)
+        return await service.run(limit=limit)
 
 
 @router.post("/fetch/telegram", dependencies=[Depends(require_service_api_key)])

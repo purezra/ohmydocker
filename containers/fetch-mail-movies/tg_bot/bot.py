@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Telegram 影片采集 Bot
-用法: /fetch [数量]  (默认5条)
+用法: /fetch [数量]  (默认15条)
 触发后调用 javdb-updater API，返回带封面的影片卡片到 Telegram
 """
 import asyncio
@@ -29,7 +29,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-async def fetch_movies(limit: int = 5) -> dict:
+async def fetch_movies(limit: int = 15) -> dict:
     """调用 API 采集影片"""
     headers = {}
     if SERVICE_API_KEY:
@@ -48,7 +48,7 @@ async def fetch_movies(limit: int = 5) -> dict:
 async def fetch_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """/fetch 命令处理"""
     # 解析数量参数
-    limit = 5
+    limit = 15
     if context.args:
         try:
             limit = min(int(context.args[0]), MAX_MOVIES)
@@ -140,7 +140,7 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "🎬 <b>影片采集 Bot</b>\n\n"
         "命令:\n"
-        "/fetch - 采集 5 部新影片\n"
+        "/fetch - 采集 15 部新影片\n"
         "/fetch 10 - 采集 10 部\n"
         "/start - 帮助信息",
         parse_mode="HTML",
