@@ -1,6 +1,6 @@
 # Oh My Docker
 
-个人服务器 Docker 服务集合，基于 `docker compose` 统一管理多个自托管服务。
+个人服务器 Docker 服务集合，基于根目录 `docker compose` 统一管理多个自托管服务。
 
 ---
 
@@ -64,12 +64,8 @@
 - `Dockerfile` — 镜像构建
 - `docker-compose.yml` — 服务编排
 
-**用法**:
-```bash
-cd containers/metatube && docker compose up -d
-```
-
-> Metatube 本身是一个独立的元数据服务，API 层通过 metatube-api 对外提供服务。
+**运行方式**:
+通过根目录统一编排启动，`metatube-api` 会在 `metatube` 健康后自动启动。
 
 ---
 
@@ -94,11 +90,8 @@ cd containers/metatube && docker compose up -d
 | `GET /v1/covers/{cover_id}?type=list\|detail` | 获取封面图片 |
 | `GET /health` | 健康检查 |
 
-**用法**:
-```bash
-cd containers/metatube && docker compose up -d
-# 同时依赖 metatube 服务（metatube-api 会在 metatube 就绪后启动）
-```
+**运行方式**:
+通过根目录统一编排启动，无需单独进入子目录。
 
 **环境变量**:
 | 变量 | 默认值 | 说明 |
@@ -138,13 +131,8 @@ cd containers/metatube && docker compose up -d
 
 **智能分页**: 系统记录每个演员上次爬取到的页码，下次运行时快速判断是否有新片，避免重复请求。
 
-**用法**:
-```bash
-# 需要先配置 .env（参考 .env.example）
-cd containers/fetch-mail-movies
-docker build -t javdb-update-checker .
-docker run -d -p 7862:7860 --env-file .env javdb-update-checker
-```
+**运行方式**:
+通过根目录统一编排启动。服务会自动挂载 `volumes/fetch-mail-movies/data` 作为本地持久化目录，并暴露 `127.0.0.1:7862`。
 
 **Telegram Bot** (`javdb-tg-bot`):
 - 独立容器，基于 `Dockerfile.bot` 构建
@@ -185,13 +173,8 @@ sources:
 | `GET /health` | 健康检查 |
 | `POST /run` | 触发日报生成与发送 |
 
-**用法**:
-```bash
-# 复制并编辑配置
-cp .env.example .env
-# 编辑 sources.yaml 启用/停用博主
-docker compose up -d --build
-```
+**运行方式**:
+通过根目录统一编排启动；`RSSHUB_HOST` 默认走内部服务名 `http://rsshub:1200`，不再依赖外部 IP。
 
 ---
 
@@ -205,11 +188,10 @@ docker compose up -d --build
 
 **端口**: `1200`（仅本地访问）
 
-**用法**:
-```bash
-cd containers/rsshub && docker compose up -d
-# 访问 http://localhost:1200 获取 RSSHub 提供的 RSS 源
-```
+**环境文件**: `containers/rsshub/.env`
+
+**运行方式**:
+通过根目录统一编排启动。`containers/rsshub/.env` 中的环境变量会自动注入容器。
 
 ---
 
@@ -235,14 +217,8 @@ cd containers/rsshub && docker compose up -d
 - 失败兜底（网络波动时返回旧 Token）
 - 可选 API Key 鉴权
 
-**用法**:
-```bash
-# 需要配置 .env
-FEISHU_APP_ID=...
-FEISHU_APP_SECRET=...
-SERVICE_API_KEY=...  # 调用方需携带的密钥
-docker compose up -d
-```
+**运行方式**:
+通过根目录统一编排启动，`containers/feishu-token/.env` 负责注入飞书凭据和服务鉴权参数。
 
 ---
 
@@ -258,12 +234,7 @@ docker compose up -d
 
 **访问**: http://localhost:5678
 
-**默认账号**: `admin` / `password123`（**生产环境务必修改**）
-
-**用法**:
-```bash
-cd containers/n8n && docker compose up -d
-```
+**认证配置**: 位于 `containers/n8n/.env`（**生产环境务必修改默认账号和加密密钥**）
 
 > 可与 JavDB 更新采集器联动：n8n 定时触发 `POST /api/check-updates`，实现全自动化采集-通知流程。
 
@@ -277,26 +248,44 @@ cd containers/n8n && docker compose up -d
 cd /home/ubuntu/docker
 ```
 
-### 2. 配置各服务的环境变量
+### 2. 初始化根目录环境变量
 
-每个服务目录下都有 `.env.example` 文件，复制并填写：
+根目录 `.env` 目前用于提供统一的宿主机路径变量：
 
 ```bash
-# 例如 social-digest
-cp containers/social-digest/.env.example containers/social-digest/.env
-# 编辑 .env 填入真实凭据
+cp .env.example .env
+# 默认保持 DOCKER_HOME=/home/ubuntu/docker 即可
 ```
 
-### 3. 启动全部服务
+### 3. 配置各服务的环境变量
+
+按需复制并填写各服务的模板文件：
+
+```bash
+cp containers/n8n/.env.example containers/n8n/.env
+cp containers/social-digest/.env.example containers/social-digest/.env
+cp containers/feishu-token/.env.example containers/feishu-token/.env
+cp containers/rsshub/.env.example containers/rsshub/.env
+```
+
+`fetch-mail-movies` 已自带 `.env.example`，第一次部署时也建议复制为 `.env` 后再填写数据库、邮箱和 Telegram 凭据。
+
+### 4. 启动全部服务
 
 ```bash
 docker compose up -d
 ```
 
-### 4. 查看服务状态
+### 5. 查看服务状态
 
 ```bash
 docker compose ps
+```
+
+### 6. 查看统一服务清单
+
+```bash
+docker compose config --services
 ```
 
 ---
@@ -314,17 +303,44 @@ docker compose down
 docker compose ps
 
 # 查看某个服务日志
-docker logs -f <container_name>
+docker compose logs -f <service_name>
 
 # 重启某个服务
-docker restart <container_name>
+docker compose restart <service_name>
 
 # 进入某个服务容器
 docker exec -it <container_name> /bin/bash
 
-# 单服务操作（以 metatube 为例）
-cd containers/metatube && docker compose up -d
+# 单独重建某个服务
+docker compose up -d --build <service_name>
 ```
+
+> 子目录里的 `docker-compose.yml` 现在主要作为根编排的被包含文件维护；日常启动、停止、日志查看，优先都从根目录执行。
+
+---
+
+## 环境文件约定
+
+| 文件 | 作用 |
+|------|------|
+| `.env` | 根目录变量，当前主要是 `DOCKER_HOME` |
+| `containers/n8n/.env` | n8n 登录、加密和 Webhook 配置 |
+| `containers/social-digest/.env` | LLM、飞书、邮件配置 |
+| `containers/feishu-token/.env` | 飞书 app 凭据和服务 API key |
+| `containers/fetch-mail-movies/.env` | 数据库、邮件、Telegram 配置 |
+| `containers/rsshub/.env` | RSSHub 路由相关环境变量（如微博 cookies） |
+
+## 持久化目录
+
+| 路径 | 用途 |
+|------|------|
+| `volumes/metatube/metatube_data` | MetaTube 主数据 |
+| `volumes/metatube/covers` | MetaTube API 封面缓存 |
+| `volumes/fetch-mail-movies/data` | JavDB 采集器本地数据目录 |
+| `volumes/social-digest/config` | Social Digest 数据源配置 |
+| `volumes/n8n` | n8n 工作流和数据库 |
+
+`volumes/` 现在就是统一的运行数据根目录。像 RSSHub 这种当前无本地持久化数据的服务，只保留 `containers/rsshub/.env` 配置文件，不单独创建数据子目录。
 
 ---
 
