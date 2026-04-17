@@ -14,7 +14,7 @@ services:
     env_file:
       - .env
     volumes:
-      - ${DOCKER_HOME:-/home/ubuntu/docker}/volumes/social-digest/config:/app/config
+      - /home/ubuntu/ohmydocker/volumes/social-digest/config:/app/config
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/health', timeout=5)"]
       interval: 30s

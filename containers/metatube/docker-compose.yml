@@ -14,7 +14,7 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
-      - ${DOCKER_HOME:-/home/ubuntu/docker}/volumes/metatube/metatube_data:/data
+      - /home/ubuntu/ohmydocker/volumes/metatube/metatube_data:/data
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/"]
       interval: 30s
@@ -47,7 +47,7 @@ services:
       - READ_TIMEOUT=120
       - COVER_STORAGE_DIR=/data/covers
     volumes:
-      - ${DOCKER_HOME:-/home/ubuntu/docker}/volumes/metatube/covers:/data/covers
+      - /home/ubuntu/ohmydocker/volumes/metatube/covers:/data/covers
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7860/health', timeout=5)"]
       interval: 30s

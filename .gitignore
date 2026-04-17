@@ -58,3 +58,7 @@ volumes/social-digest/.env
 # Service-specific local env files
 containers/rsshub/.env
 containers/fetch-mail-movies/.env.bot
+
+# Orphan Docker runtime directories (created by docker but not part of repo)
+containers/*/volumes/
+volumes/*/*/

@@ -9,7 +9,7 @@ services:
       - "127.0.0.1:7862:7862"
     restart: unless-stopped
     volumes:
-      - ${DOCKER_HOME:-/home/ubuntu/docker}/volumes/fetch-mail-movies/data:/app/data
+      - /home/ubuntu/ohmydocker/volumes/fetch-mail-movies/data:/app/data
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:7862/health"]
       interval: 30s
