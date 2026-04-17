@@ -1,0 +1,40 @@
+services:
+  # -------------------------------------------
+  # Metatube 元数据爬虫
+  # -------------------------------------------
+  metatube:
+    build:
+      context: ./metatube
+      dockerfile: Dockerfile
+    container_name: metatube
+    restart: always
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - /home/ubuntu/docker/volumes/metatube:/app
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # -------------------------------------------
+  # Metatube API（FastAPI 接口层）
+  # -------------------------------------------
+  metatube-api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: metatube-api
+    restart: always
+    ports:
+      - "127.0.0.1:7860:7860"
+    depends_on:
+      metatube:
+        condition: service_healthy
+    environment:
+      - METATUBE_BASE=http://metatube:8080
+      - CONNECT_TIMEOUT=60
+      - READ_TIMEOUT=120
+    volumes:
+      - /home/ubuntu/docker/containers/metatube/api:/app

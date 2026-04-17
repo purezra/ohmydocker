@@ -1,0 +1,29 @@
+# 敏感文件
+fastapi_app/.env
+.env
+
+# Claude Code 配置（本地设置）
+.claude/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 数据库
+*.db
+data/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 调试文件
+debug_*.py
+debug_*.html
+
+# MD 文档（保留 README 和 CLAUDE）
+*.md
+!README.md
+!CLAUDE.md
+!fastapi_app/README.md

@@ -1,0 +1,11 @@
+services:
+  feishu-token:
+    build:
+      context: ./feishu-token-service
+      dockerfile: Dockerfile
+    container_name: feishu-token
+    restart: always
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - .env

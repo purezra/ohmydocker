@@ -1,0 +1,13 @@
+services:
+  social-digest-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: social-digest
+    restart: always
+    ports:
+      - "127.0.0.1:8010:8010"
+    env_file:
+      - .env
+    volumes:
+      - /home/ubuntu/docker/volumes/social-digest/config:/app/config

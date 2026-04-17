@@ -1,0 +1,22 @@
+services:
+  api:
+    build: .
+    container_name: javdb-updater
+    network_mode: host
+    env_file:
+      - .env
+    restart: unless-stopped
+
+  tg-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile.bot
+    container_name: javdb-tg-bot
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - API_BASE=http://127.0.0.1:7862
+
+volumes:
+  postgres_data:

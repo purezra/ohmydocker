@@ -1,0 +1,58 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.egg-info/
+.coverage
+.coverage.*
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.venv/
+venv/
+env/
+
+# Node
+node_modules/
+
+# Logs / temp files
+*.log
+*.out
+*.err
+*.pid
+*.tmp
+*.temp
+
+# Local environment and secrets
+.env
+.env.*
+*.env
+*.secret
+!.env.example
+!*.env.example
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+crash.journal
+
+# Docker runtime data
+volumes/metatube/
+volumes/n8n/
+volumes/social-digest/.env
+
+# Service-specific local env files
+rsshub/.env

@@ -1,0 +1,19 @@
+# ============================================
+# 傻猪服务器 Docker 服务统一编排
+# ============================================
+# 使用方式：
+#   cd /home/ubuntu/docker
+#   docker compose up -d          # 启动全部
+#   docker compose ps             # 查看状态
+#   docker compose down           # 停止全部
+#
+# 单服务操作：
+#   cd /home/ubuntu/docker/containers/metatube && docker compose up -d
+# ============================================
+
+include:
+  - ./containers/metatube/docker-compose.yml
+  - ./containers/social-digest/docker-compose.yml
+  - ./containers/rsshub/docker-compose.yml
+  - ./containers/feishu-token/docker-compose.yml
+  - ./containers/n8n/docker-compose.yml
