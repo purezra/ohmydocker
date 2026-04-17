@@ -7,6 +7,7 @@ Telegram 影片采集 Bot
 import asyncio
 import logging
 import os
+from datetime import datetime
 
 import httpx
 from telegram import Update
@@ -27,6 +28,16 @@ logging.basicConfig(
     level=logging.INFO,
 )
 logger = logging.getLogger(__name__)
+
+
+def format_started_at(value: str | None) -> str:
+    if not value:
+        return "未知时间"
+    try:
+        dt = datetime.fromisoformat(value)
+        return f"{dt.year}年{dt.month}月{dt.day}日 {dt:%H:%M:%S}"
+    except ValueError:
+        return value
 
 
 async def fetch_movies(limit: int = 15) -> dict:
@@ -67,12 +78,30 @@ async def fetch_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     movies = data.get("movies", [])
     count = data.get("count", 0)
     task_id = data.get("task_id")
+    started_at = format_started_at(data.get("started_at"))
+    selected_actors = data.get("selected_actors", [])
+    summary = data.get("summary", {})
+    requested_count = summary.get("requested_count", limit)
+    missing_count = summary.get("missing_count", max(0, requested_count - count))
+    selected_actor_text = "、".join(selected_actors) if selected_actors else "无"
+    kickoff_text = (
+        f"🕒 {started_at} 启动，开始采集\n"
+        f"🧾 任务 #{task_id}\n"
+        f"🎲 本次随机抽样演员如下：{selected_actor_text}"
+    )
 
     if not movies:
-        await status_msg.edit_text(f"📭 没有新影片 (task_id={task_id})")
+        await status_msg.edit_text(
+            f"{kickoff_text}\n"
+            f"📭 本次暂无可推送新影片\n"
+            f"📊 返回 0/{requested_count}，缺额 {missing_count} 部"
+        )
         return
 
-    await status_msg.edit_text(f"✅ 采集完成！共 {count} 部新影片，正在发送...")
+    await status_msg.edit_text(
+        f"{kickoff_text}\n"
+        f"✅ 采集完成！共 {count}/{requested_count} 部新影片，正在发送..."
+    )
 
     # 逐条发送影片卡片
     for i, m in enumerate(movies):
@@ -100,7 +129,10 @@ async def fetch_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     await context.bot.send_message(
         chat_id=update.effective_chat.id,
-        text=f"📊 本次采集完成: {count} 部新影片 (task_id={task_id})",
+        text=(
+            f"📊 本次采集完成: {count}/{requested_count} 部新影片"
+            f"，缺额 {missing_count} 部 (task_id={task_id})"
+        ),
     )
 
 

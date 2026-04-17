@@ -2,7 +2,9 @@ import asyncio
 import logging
 import random
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Optional
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,6 +19,7 @@ from services.providers.javdb import JavDBProvider
 from utils.date_utils import parse_date
 
 logger = logging.getLogger(__name__)
+SHANGHAI_TZ = ZoneInfo("Asia/Shanghai")
 
 DEFAULT_TELEGRAM_LIMIT = 15
 MAX_TELEGRAM_LIMIT = 20
@@ -59,6 +62,7 @@ class TelegramRotationService:
         self.random = random.SystemRandom()
 
     async def run(self, limit: int = DEFAULT_TELEGRAM_LIMIT) -> dict:
+        started_at = datetime.now(SHANGHAI_TZ)
         task_id = await self.task_run_repo.create_run()
         target_limit = max(1, min(limit or DEFAULT_TELEGRAM_LIMIT, MAX_TELEGRAM_LIMIT))
 
@@ -67,7 +71,7 @@ class TelegramRotationService:
             if not actors:
                 await self.task_run_repo.mark_emailed(task_id)
                 await self.session.commit()
-                return self._empty_result(task_id, target_limit)
+                return self._empty_result(task_id, target_limit, started_at)
 
             selected_actors = await self._select_primary_actors(actors, target_limit)
             await self.task_actor_draw_repo.insert_many(
@@ -144,9 +148,13 @@ class TelegramRotationService:
             await self.task_run_repo.mark_emailed(task_id)
             await self.session.commit()
 
+            selected_actor_names = [actor for actor, _ in selected_actors]
+            missing_count = max(0, target_limit - len(movies))
             return {
                 "task_id": task_id,
+                "started_at": started_at.isoformat(),
                 "count": len(movies),
+                "selected_actors": selected_actor_names,
                 "movies": [
                     {
                         "code": m.code,
@@ -161,6 +169,7 @@ class TelegramRotationService:
                 ],
                 "summary": {
                     "requested_count": target_limit,
+                    "missing_count": missing_count,
                     "selected_actor_count": len(selected_actors),
                     "primary_hits": primary_inserted,
                     "supplement_hits": supplement_inserted,
@@ -359,6 +368,7 @@ class TelegramRotationService:
                 used_codes.add(pending.movie.code)
                 pick_order += 1
                 progress = True
+                supplement_contexts.remove(ctx)
 
                 if len(supplements) >= target:
                     break
@@ -482,13 +492,20 @@ class TelegramRotationService:
         )
 
     @staticmethod
-    def _empty_result(task_id: int, requested_count: int) -> dict:
+    def _empty_result(
+        task_id: int,
+        requested_count: int,
+        started_at: datetime,
+    ) -> dict:
         return {
             "task_id": task_id,
+            "started_at": started_at.isoformat(),
             "count": 0,
+            "selected_actors": [],
             "movies": [],
             "summary": {
                 "requested_count": requested_count,
+                "missing_count": requested_count,
                 "selected_actor_count": 0,
                 "primary_hits": 0,
                 "supplement_hits": 0,
